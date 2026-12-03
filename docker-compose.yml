@@ -1,0 +1,13 @@
+# NOTE: untested scaffold. Verify the Everything server's HTTP port and bind address
+# against its README; adjust GATEWAY_UPSTREAM accordingly.
+services:
+  gateway:
+    build: .
+    ports: ["8080:8080"]
+    environment:
+      GATEWAY_UPSTREAM: http://everything:3001
+      GATEWAY_LOG_LEVEL: info
+    depends_on: [everything]
+  everything:
+    image: node:20-alpine
+    command: ["npx", "-y", "@modelcontextprotocol/server-everything", "streamableHttp"]
