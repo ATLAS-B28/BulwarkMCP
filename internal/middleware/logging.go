@@ -25,6 +25,10 @@ func Logging(log *slog.Logger) Middleware {
 				slog.String("remote", r.RemoteAddr),
 			}
 
+			if meta.Client != "" {
+				attrs = append(attrs, slog.String("client", meta.Client))
+			}
+
 			if meta.RCPMethods != "" {
 				attrs = append(attrs, slog.String("rcp_method", meta.RCPMethods))
 			}

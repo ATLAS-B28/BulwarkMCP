@@ -5,6 +5,7 @@ import "context"
 type metaKey struct{}
 
 type Meta struct {
+	Client     string
 	RCPMethods string
 	Tools      string
 	Decision   string

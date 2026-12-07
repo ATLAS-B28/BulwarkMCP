@@ -6,6 +6,8 @@ import (
 	"net"
 	"net/http"
 	"strconv"
+
+	"github.com/ATLAS-B28/mcp-gateway/internal/middleware"
 )
 
 type KeyFunc func(*http.Request) string
@@ -13,6 +15,7 @@ type KeyFunc func(*http.Request) string
 func ClientIP(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
+		middleware.MetaForm(r.Context()).Decision = "rate_limited"
 		return r.RemoteAddr
 	}
 	return host

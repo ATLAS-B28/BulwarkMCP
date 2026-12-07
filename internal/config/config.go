@@ -2,12 +2,14 @@
 package config
 
 import (
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"log/slog"
 	"math"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -19,6 +21,10 @@ type Config struct {
 	LogLevel        slog.Level
 	RateRPS         float64
 	RateBurst       int
+	MaxBodyBytes    int64
+	ToolsAllow      []string
+	ToolsDeny       []string
+	APIKeys         map[string]string
 }
 
 // Load reads configuration using the supplied getenv function.
@@ -30,6 +36,7 @@ func Load(getenv func(string) string) (Config, error) {
 		LogLevel:        slog.LevelInfo,
 		RateRPS:         20,
 		RateBurst:       40,
+		MaxBodyBytes:    1 << 20,
 	}
 
 	raw := getenv("GATEWAY_UPSTREAM")
@@ -74,7 +81,55 @@ func Load(getenv func(string) string) (Config, error) {
 		}
 		cfg.RateBurst = v
 	}
+	if s := getenv("GATEWAY_MAX_BODY_BYTES"); s != "" {
+		v, err := strconv.ParseInt(s, 10, 64)
+		if err != nil || v < 1 {
+			return Config{}, fmt.Errorf("GATEWAY_MAX_BDOY_BYTES: must be an integer >= 1, got %q", s)
+		}
+		cfg.MaxBodyBytes = v
+	}
+	cfg.ToolsAllow = splitList(getenv("GATEWAY_TOOLS_ALLOW"))
+	cfg.ToolsDeny = splitList(getenv("GATEWAY_TOOLS_DENY"))
+
+	keys, err := parseAPIKeys(getenv("GATEWAY_API_KEYS"))
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.APIKeys = keys
 	return cfg, nil
+}
+
+func parseAPIKeys(s string) (map[string]string, error) {
+	items := splitList(s)
+	if len(items) == 0 {
+		return nil, nil
+	}
+	keys := make(map[string]string, len(items))
+	for _, it := range items {
+		id, hash, ok := strings.Cut(it, ":")
+		id, hash = strings.TrimSpace(id), strings.ToLower(strings.TrimSpace(hash))
+		if !ok || id == "" || len(hash) != 64 {
+			return nil, fmt.Errorf("GATEWAY_API_KEYS: each entry must look like <client-id>:<64-hex-sha256>")
+		}
+		if _, err := hex.DecodeString(hash); err != nil {
+			return nil, fmt.Errorf("GATEWAY_API_KEYS: client %q: hash is not valid hex", id)
+		}
+		if _, dup := keys[id]; dup {
+			return nil, fmt.Errorf("GATEWAY_API_KEYS: duplicate client id %q", id)
+		}
+		keys[id] = hash
+	}
+	return keys, nil
+}
+
+func splitList(s string) []string {
+	var out []string
+	for _, p := range strings.Split(s, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 func valueOr(v, def string) string {

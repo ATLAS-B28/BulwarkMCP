@@ -11,10 +11,13 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/ATLAS-B28/mcp-gateway/internal/auth"
 	"github.com/ATLAS-B28/mcp-gateway/internal/config"
 	"github.com/ATLAS-B28/mcp-gateway/internal/middleware"
+	"github.com/ATLAS-B28/mcp-gateway/internal/policy"
 	"github.com/ATLAS-B28/mcp-gateway/internal/proxy"
 	"github.com/ATLAS-B28/mcp-gateway/internal/ratelimit"
+	"github.com/ATLAS-B28/mcp-gateway/internal/rpc"
 )
 
 func main() {
@@ -34,18 +37,50 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	// Built inside-out. Request flow (outermost first):
+	//   authenticate -> rate limit -> parse body -> tool policy -> reverse proxy
+	// Auth and the limiter both run before any request body is read.
 	var upstream http.Handler = proxy.New(cfg.Upstream, log)
+
+	if len(cfg.ToolsAllow) > 0 || len(cfg.ToolsDeny) > 0 {
+		upstream = policy.Middleware(policy.New(cfg.ToolsAllow, cfg.ToolsDeny))(upstream)
+		log.Info("tool policy enabled", slog.Any("allow", cfg.ToolsAllow), slog.Any("deny", cfg.ToolsDeny))
+	}
+
+	upstream = rpc.Middleware(cfg.MaxBodyBytes, 10*time.Second)(upstream)
+
+	var store *auth.Store
+	if len(cfg.APIKeys) > 0 {
+		var err error
+		if store, err = auth.NewStore(cfg.APIKeys); err != nil {
+			return err
+		}
+	}
+
 	if cfg.RateRPS > 0 {
 		lim, err := ratelimit.New(cfg.RateRPS, cfg.RateBurst)
 		if err != nil {
 			return err
 		}
-		go lim.Run(ctx)
-		upstream = ratelimit.Middleware(lim, ratelimit.ClientIP)(upstream)
+		go lim.Run(ctx) // evicts idle buckets until shutdown
+
+		keyFn := ratelimit.ClientIP
+		if store != nil {
+			keyFn = auth.RateLimitKey(ratelimit.ClientIP) // limit per client, not per IP
+		}
+		upstream = ratelimit.Middleware(lim, keyFn)(upstream)
 		log.Info("rate limiting enabled", slog.Float64("rps", cfg.RateRPS), slog.Int("burst", cfg.RateBurst))
 	}
+
+	if store != nil {
+		upstream = auth.Middleware(store)(upstream)
+		log.Info("authentication enabled", slog.Int("clients", len(cfg.APIKeys)))
+	} else {
+		log.Warn("authentication DISABLED: set GATEWAY_API_KEYS to require API keys")
+	}
+
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { // open: no auth, no limit
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))
 	})
@@ -65,9 +100,6 @@ func run() error {
 		ReadHeaderTimeout: 5 * time.Second, // slowloris protection
 		// No WriteTimeout: it would kill long-lived SSE streams.
 	}
-
-	// ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	// defer stop()
 
 	errCh := make(chan error, 1)
 	go func() {

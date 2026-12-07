@@ -17,6 +17,7 @@ const (
 	CodeParseError     = -32700
 	CodeInvalidRequest = -32600
 	CodePolicyDenied   = -32001
+	CodeUnauthorized   = -32002
 )
 
 type callsKey struct{}
