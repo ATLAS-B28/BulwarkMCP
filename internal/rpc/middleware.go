@@ -36,7 +36,7 @@ func WriteError(w http.ResponseWriter, status int, id json.RawMessage, code int,
 		Message string `json:"message"`
 	}
 	body, _ := json.Marshal(struct {
-		JSONRPC string          `json:jsonrpc`
+		JSONRPC string          `json:"jsonrpc"`
 		ID      json.RawMessage `json:"id"`
 		Error   errBody         `json:"error"`
 	}{"2.0", id, errBody{code, msg}})
