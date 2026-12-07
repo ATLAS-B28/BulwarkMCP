@@ -3,3 +3,4 @@ bin/
 *.out
 .env
 /scripts/dev.ps1
+.div-auth.txt
