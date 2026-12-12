@@ -18,6 +18,7 @@ import (
 	"github.com/ATLAS-B28/mcp-gateway/internal/proxy"
 	"github.com/ATLAS-B28/mcp-gateway/internal/ratelimit"
 	"github.com/ATLAS-B28/mcp-gateway/internal/rpc"
+	"github.com/ATLAS-B28/mcp-gateway/internal/scan"
 )
 
 func main() {
@@ -40,7 +41,12 @@ func run() error {
 	// Built inside-out. Request flow (outermost first):
 	//   authenticate -> rate limit -> parse body -> tool policy -> reverse proxy
 	// Auth and the limiter both run before any request body is read.
-	var upstream http.Handler = proxy.New(cfg.Upstream, log)
+	var modify func(*http.Response) error
+	if mode, _ := scan.ParseMode(cfg.ScanMode); mode != scan.ModeOff {
+		modify = scan.NewGuard(mode, cfg.ScanMaxBytes).Hook
+		log.Info("response scanning enabled", slog.String("mode", string(mode)))
+	}
+	var upstream http.Handler = proxy.New(cfg.Upstream, log, modify)
 
 	if len(cfg.ToolsAllow) > 0 || len(cfg.ToolsDeny) > 0 {
 		upstream = policy.Middleware(policy.New(cfg.ToolsAllow, cfg.ToolsDeny))(upstream)

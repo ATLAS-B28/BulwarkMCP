@@ -25,6 +25,8 @@ type Config struct {
 	ToolsAllow      []string
 	ToolsDeny       []string
 	APIKeys         map[string]string
+	ScanMode        string
+	ScanMaxBytes    int64
 }
 
 // Load reads configuration using the supplied getenv function.
@@ -37,6 +39,8 @@ func Load(getenv func(string) string) (Config, error) {
 		RateRPS:         20,
 		RateBurst:       40,
 		MaxBodyBytes:    1 << 20,
+		ScanMode:        "flag",
+		ScanMaxBytes:    4 << 20,
 	}
 
 	raw := getenv("GATEWAY_UPSTREAM")
@@ -90,6 +94,22 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	cfg.ToolsAllow = splitList(getenv("GATEWAY_TOOLS_ALLOW"))
 	cfg.ToolsDeny = splitList(getenv("GATEWAY_TOOLS_DENY"))
+
+	if s := getenv("GATEWAY_SCAN_MODE"); s != "" {
+		m := strings.ToLower(strings.TrimSpace(s))
+		if m != "off" && m != "flag" && m != "block" {
+			return Config{}, fmt.Errorf("GATEWAY_SCAN_MODE: must be off, flag or block, got %q", s)
+		}
+		cfg.ScanMode = m
+	}
+
+	if s := getenv("GATEWAY_SCAN_MAX_BYTES"); s != "" {
+		v, err := strconv.ParseInt(s, 10, 64)
+		if err != nil || v < 1 {
+			return Config{}, fmt.Errorf("GATEWAY_SCAN_MAX_BYTES: must be an integer >=  1 got %q", s)
+		}
+		cfg.ScanMaxBytes = v
+	}
 
 	keys, err := parseAPIKeys(getenv("GATEWAY_API_KEYS"))
 	if err != nil {

@@ -26,7 +26,7 @@ func gateway(t *testing.T, upstream string) *httptest.Server {
 		t.Fatal(err)
 	}
 	log := quietLog()
-	h := middleware.Chain(New(u, log),
+	h := middleware.Chain(New(u, log, nil),
 		middleware.RequestID, middleware.Logging(log), middleware.Recover(log))
 	gw := httptest.NewServer(h)
 	t.Cleanup(gw.Close)

@@ -21,16 +21,18 @@ import (
 
 // New returns a handler that forwards every request to upstream.
 // upstream should be a base URL (scheme + host, optional base path).
-func New(upstream *url.URL, log *slog.Logger) http.Handler {
-	rp := &httputil.ReverseProxy{
+func New(upstream *url.URL, log *slog.Logger, modify func(*http.Response) error) http.Handler {
+	return &httputil.ReverseProxy{
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			pr.SetURL(upstream) // scheme, host, and path joined onto the upstream base
 			pr.SetXForwarded()  // X-Forwarded-For/Host/Proto for the upstream's logs
+			pr.Out.Header.Del("Accept-Encoding")
 		},
 		// Negative value = flush after every write. Required so SSE events reach
 		// the client immediately instead of sitting in a buffer.
-		FlushInterval: -1,
-		Transport:     newTransport(),
+		ModifyResponse: modify,
+		FlushInterval:  -1,
+		Transport:      newTransport(),
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
 			id := middleware.RequestIDFrom(r.Context())
 			if errors.Is(err, context.Canceled) {
@@ -44,7 +46,7 @@ func New(upstream *url.URL, log *slog.Logger) http.Handler {
 			_, _ = io.WriteString(w, `{"error":"bad_gateway"}`)
 		},
 	}
-	return rp
+
 }
 
 // newTransport returns a transport with sane connection-level timeouts but NO

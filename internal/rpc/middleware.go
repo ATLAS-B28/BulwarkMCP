@@ -18,6 +18,7 @@ const (
 	CodeInvalidRequest = -32600
 	CodePolicyDenied   = -32001
 	CodeUnauthorized   = -32002
+	CodeScanBlocked    = -32003
 )
 
 type callsKey struct{}
@@ -27,7 +28,7 @@ func CallsForm(ctx context.Context) []Call {
 	return c
 }
 
-func WriteError(w http.ResponseWriter, status int, id json.RawMessage, code int, msg string) {
+func ErrorBody(id json.RawMessage, code int, msg string) []byte {
 	if len(id) == 0 {
 		id = nil
 	}
@@ -36,13 +37,17 @@ func WriteError(w http.ResponseWriter, status int, id json.RawMessage, code int,
 		Message string `json:"message"`
 	}
 	body, _ := json.Marshal(struct {
-		JSONRPC string          `json:"jsonrpc"`
-		ID      json.RawMessage `json:"id"`
-		Error   errBody         `json:"error"`
+		JSON  string          `json:"jsonrpc"`
+		ID    json.RawMessage `json:"id"`
+		Error errBody         `json:"error"`
 	}{"2.0", id, errBody{code, msg}})
+	return body
+}
+
+func WriteError(w http.ResponseWriter, status int, id json.RawMessage, code int, msg string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	_, _ = w.Write(body)
+	_, _ = w.Write(ErrorBody(id, code, msg))
 }
 
 func Middleware(maxBytes int64, readTimeout time.Duration) func(http.Handler) http.Handler {

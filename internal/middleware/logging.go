@@ -30,7 +30,7 @@ func Logging(log *slog.Logger) Middleware {
 			}
 
 			if meta.RCPMethods != "" {
-				attrs = append(attrs, slog.String("rcp_method", meta.RCPMethods))
+				attrs = append(attrs, slog.String("rpc_method", meta.RCPMethods))
 			}
 			if meta.Tools != "" {
 				attrs = append(attrs, slog.String("tool", meta.Tools))
