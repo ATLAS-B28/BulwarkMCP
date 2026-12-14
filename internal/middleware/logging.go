@@ -38,6 +38,15 @@ func Logging(log *slog.Logger) Middleware {
 			if meta.Reason != "" {
 				attrs = append(attrs, slog.String("reason", meta.Reason))
 			}
+			decision := meta.Decision
+			if decision == "" {
+				if rec.status < 400 {
+					decision = "allow"
+				} else {
+					decision = "error" // e.g. a 502 because the upstream was down
+				}
+			}
+			attrs = append(attrs, slog.String("decision", decision))
 			log.LogAttrs(r.Context(), slog.LevelInfo, "request", attrs...)
 		})
 	}

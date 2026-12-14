@@ -5,3 +5,5 @@ bin/
 /scripts/dev.ps1
 .dev-auth.txt
 body.json
+/monitor/requirements-dev.txt
+/monitor/requirements.txt

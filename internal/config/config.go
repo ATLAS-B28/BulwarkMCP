@@ -27,6 +27,7 @@ type Config struct {
 	APIKeys         map[string]string
 	ScanMode        string
 	ScanMaxBytes    int64
+	EventLog        string
 }
 
 // Load reads configuration using the supplied getenv function.
@@ -110,6 +111,8 @@ func Load(getenv func(string) string) (Config, error) {
 		}
 		cfg.ScanMaxBytes = v
 	}
+
+	cfg.EventLog = strings.TrimSpace(getenv("GATEWAY_EVENT_LOG"))
 
 	keys, err := parseAPIKeys(getenv("GATEWAY_API_KEYS"))
 	if err != nil {

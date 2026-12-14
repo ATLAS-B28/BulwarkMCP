@@ -1,0 +1,10 @@
+{"time":"2026-12-14T11:02:10.1670565+05:30","level":"INFO","msg":"response scanning enabled","mode":"block"}
+{"time":"2026-12-14T11:02:10.1693514+05:30","level":"INFO","msg":"rate limiting enabled","rps":20,"burst":40}
+{"time":"2026-12-14T11:02:10.1700071+05:30","level":"INFO","msg":"authentication enabled","clients":1}
+{"time":"2026-12-14T11:02:10.1713715+05:30","level":"INFO","msg":"gateway listening","addr":":8080","upstream":"http://localhost:3002"}
+{"time":"2026-12-14T11:02:15.3506014+05:30","level":"INFO","msg":"request","request_id":"495afcf634ba1030","method":"GET","path":"/healthz","status":200,"bytes":2,"duration_ms":0,"remote":"[::1]:53587","decision":"allow"}
+{"time":"2026-12-14T11:02:28.6336883+05:30","level":"INFO","msg":"request","request_id":"c06d8943b2237945","method":"POST","path":"/mcp","status":200,"bytes":150,"duration_ms":11.673,"remote":"[::1]:60124","client":"alice","rpc_method":"initialize","decision":"allow"}
+{"time":"2026-12-14T11:02:28.678913+05:30","level":"INFO","msg":"request","request_id":"dce058ba815a9f66","method":"POST","path":"/mcp","status":202,"bytes":0,"duration_ms":0.655,"remote":"[::1]:60124","client":"alice","rpc_method":"notifications/initialized","decision":"allow"}
+{"time":"2026-12-14T11:02:28.6853219+05:30","level":"INFO","msg":"request","request_id":"b1a4f68ac58d361d","method":"GET","path":"/mcp","status":405,"bytes":19,"duration_ms":0.589,"remote":"[::1]:60126","client":"alice","decision":"error"}
+{"time":"2026-12-14T11:02:28.7451408+05:30","level":"INFO","msg":"request","request_id":"f56672d187d0a628","method":"POST","path":"/mcp","status":200,"bytes":339,"duration_ms":1.32,"remote":"[::1]:60124","client":"alice","rpc_method":"tools/list","decision":"allow"}
+{"time":"2026-12-14T11:03:51.7815791+05:30","level":"INFO","msg":"request","request_id":"4fcbc3666e00886d","method":"POST","path":"/mcp","status":200,"bytes":112,"duration_ms":1.619,"remote":"[::1]:60111","client":"alice","rpc_method":"tools/call","tool":"get_weather","decision":"allow"}
