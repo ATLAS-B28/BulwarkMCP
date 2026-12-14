@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BulwarkMCP Monitor</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>BulwarkMCP <span>monitor</span></h1>
+    <label>Window
+      <select id="window">
+        <option value="15">15 min</option>
+        <option value="60" selected>1 hour</option>
+        <option value="360">6 hours</option>
+        <option value="1440">24 hours</option>
+      </select>
+    </label>
+    <span id="status"></span>
+  </header>
+
+  <section id="cards"></section>
+
+  <section class="grid">
+    <div><h2>Requests per minute</h2><div id="timeline" class="timeline"></div></div>
+    <div><h2>Latency</h2><div id="latency" class="kv"></div></div>
+    <div><h2>Top clients</h2><table id="clients"></table></div>
+    <div><h2>Top tools</h2><table id="tools"></table></div>
+  </section>
+
+  <h2>Recent events</h2>
+  <div class="filters">
+    <label>Decision
+      <select id="decision-filter"><option value="">all</option></select>
+    </label>
+  </div>
+  <table id="events"></table>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
