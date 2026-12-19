@@ -90,8 +90,10 @@ def summary(conn, since_epoch: float) -> dict:
     }
 
 
-def recent_events(conn, limit: int, decision=None, client=None, tool=None) -> list:
+def recent_events(conn, limit: int, decision=None, client=None, tool=None, interventions_only=False) -> list:
     where, args = [], []
+    if interventions_only:
+        where.append(f"decision IN ({_IV})")
     for col, val in (("decision", decision), ("client", client), ("tool", tool)):  # fixed column names
         if val:
             where.append(f"{col} = ?")

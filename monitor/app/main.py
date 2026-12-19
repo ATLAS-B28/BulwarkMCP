@@ -1,4 +1,5 @@
-"""BulwarkMCP monitor: loads gateway events into SQLite and serves a small dashboard."""
+"""BulwarkMCP monitor: loads gateway events into SQLite and serves a dashboard."""
+import logging
 import os
 import threading
 import time
@@ -14,6 +15,10 @@ from . import db
 from .ingest import Tailer
 
 STATIC = Path(__file__).parent / "static"
+log = logging.getLogger("bulwark.monitor")
+
+# Everything is served from this origin; no inline script or style is allowed.
+CSP = "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 
 
 def create_app(log_path=None, db_path=None, poll: float = 0.5) -> FastAPI:
@@ -38,11 +43,15 @@ def create_app(log_path=None, db_path=None, poll: float = 0.5) -> FastAPI:
     @app.middleware("http")
     async def security_headers(request, call_next):
         resp = await call_next(request)
-        # Events contain strings chosen by clients (tool names, ...). The page renders them
-        # as text only, and this policy blocks inline/remote script as a second layer.
-        resp.headers["Content-Security-Policy"] = "default-src 'self'"
+        # Events contain strings chosen by clients (tool names, ...). The pages render them as text
+        # only, and this policy blocks inline/remote script as a second layer.
+        resp.headers["Content-Security-Policy"] = CSP
         resp.headers["X-Content-Type-Options"] = "nosniff"
+        resp.headers["X-Frame-Options"] = "DENY"
+        resp.headers["Referrer-Policy"] = "no-referrer"
         return resp
+
+    # ---------- monitoring API ----------
 
     @app.get("/api/health")
     def health():
@@ -57,9 +66,11 @@ def create_app(log_path=None, db_path=None, poll: float = 0.5) -> FastAPI:
 
     @app.get("/api/events")
     def events(limit: int = Query(100, ge=1, le=500), decision: Optional[str] = None,
-               client: Optional[str] = None, tool: Optional[str] = None):
+               client: Optional[str] = None, tool: Optional[str] = None, interventions: bool = False):
         with closing(db.connect(db_path)) as conn:
-            return {"events": db.recent_events(conn, limit, decision, client, tool)}
+            return {"events": db.recent_events(conn, limit, decision, client, tool, interventions)}
+
+    # ---------- pages ----------
 
     @app.get("/", include_in_schema=False)
     def index():

@@ -7,35 +7,57 @@
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <header>
-    <h1>BulwarkMCP <span>monitor</span></h1>
-    <label>Window
-      <select id="window">
-        <option value="15">15 min</option>
-        <option value="60" selected>1 hour</option>
-        <option value="360">6 hours</option>
-        <option value="1440">24 hours</option>
-      </select>
-    </label>
-    <span id="status"></span>
+  <header class="top">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5l-8-3z"/></svg>
+      <h1>BulwarkMCP <span>monitor</span></h1>
+    </div>
+    <div class="controls">
+      <label>Window
+        <select id="window">
+          <option value="15">15 min</option>
+          <option value="60" selected>1 hour</option>
+          <option value="360">6 hours</option>
+          <option value="1440">24 hours</option>
+        </select>
+      </label>
+      <span id="live" class="live" title="connection to the monitor API"></span>
+      <span id="status"></span>
+    </div>
   </header>
 
-  <section id="cards"></section>
+  <main>
+    <section id="tiles" class="tiles"></section>
 
-  <section class="grid">
-    <div><h2>Requests per minute</h2><div id="timeline" class="timeline"></div></div>
-    <div><h2>Latency</h2><div id="latency" class="kv"></div></div>
-    <div><h2>Top clients</h2><table id="clients"></table></div>
-    <div><h2>Top tools</h2><table id="tools"></table></div>
-  </section>
+    <section class="row r-donut">
+      <div class="panel"><h2>Decisions</h2><div id="donut" class="donut-wrap"></div></div>
+      <div class="panel">
+        <h2>Traffic</h2>
+        <div id="timeline" class="timeline"></div>
+        <div class="axis"><span id="axis-start"></span><span id="axis-peak"></span><span>now</span></div>
+        <div class="legend-inline"><i class="dot allow"></i>allowed <i class="dot deny"></i>intervened</div>
+      </div>
+    </section>
 
-  <h2>Recent events</h2>
-  <div class="filters">
-    <label>Decision
-      <select id="decision-filter"><option value="">all</option></select>
-    </label>
-  </div>
-  <table id="events"></table>
+    <section class="row r-three">
+      <div class="panel"><h2>Top tools</h2><div id="tools" class="bars"></div></div>
+      <div class="panel"><h2>Top clients</h2><div id="clients" class="bars"></div></div>
+      <div class="panel"><h2>Latency</h2><div id="latency" class="meters"></div></div>
+    </section>
+
+    <section class="panel">
+      <h2>Recent interventions</h2>
+      <div id="interventions" class="feed"></div>
+    </section>
+
+    <section class="panel">
+      <h2>All events</h2>
+      <div class="filters">
+        <label>Decision <select id="decision-filter"><option value="">all</option></select></label>
+      </div>
+      <table id="events"></table>
+    </section>
+  </main>
 
   <script src="/static/app.js"></script>
 </body>
