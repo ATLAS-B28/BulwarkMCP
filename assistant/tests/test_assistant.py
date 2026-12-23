@@ -1,11 +1,12 @@
 import json
+from datetime import date
 from pathlib import Path
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app.llm import DEFAULT_MODEL, LLMConfig
+from app.llm import DEFAULT_MODEL, DEFAULT_SYSTEM, NO_TOOLS, LLMConfig, build_system
 from app.main import create_app
 
 KEY = "gsk_SECRETKEY123"
@@ -28,7 +29,8 @@ def ok(text="Hello there"):
 
 
 def client(provider=None, cfg=CFG):
-    app = create_app(cfg, transport=httpx.MockTransport(provider) if provider else None, allowed_hosts=["testserver"])
+    app = create_app(cfg, transport=httpx.MockTransport(provider) if provider else None, allowed_hosts=["testserver"],
+                     today=lambda: date(2026, 12, 21))
     return TestClient(app)
 
 
@@ -75,7 +77,9 @@ def test_request_shape_and_reply():
     assert str(req.url) == "https://api.test/v1/chat/completions" and req.headers["authorization"] == f"Bearer {KEY}"
     assert body["model"] == "m-1" and body["max_tokens"] == 1024
     assert [m["role"] for m in body["messages"]] == ["system", "user", "assistant", "user"]
-    assert body["messages"][0]["content"] == "SYS" and body["messages"][-1]["content"] == "write a letter"
+    system = body["messages"][0]["content"]
+    assert system.startswith("SYS") and NO_TOOLS in system and system.endswith("Today is Monday, 21 December 2026.")
+    assert body["messages"][-1]["content"] == "write a letter"
     assert KEY not in r.text
 
 
@@ -160,7 +164,37 @@ def test_pages_are_safe():
         assert banned not in js, banned
     with client() as c:
         page = c.get("/")
-        assert page.status_code == 200 and "Job Application" in page.text
+        assert page.status_code == 200 and "Assistant" in page.text
         csp = page.headers["content-security-policy"]
         assert "default-src 'self'" in csp and "unsafe-inline" not in csp and "frame-ancestors 'none'" in csp
         assert c.get("/static/chat.js").status_code == 200 and c.get("/static/style.css").status_code == 200
+
+
+# ---------- the system prompt ----------
+
+def test_default_prompt_is_general_purpose_and_honest_about_limits():
+    p = DEFAULT_SYSTEM.lower()
+    assert "general-purpose" in p and "planning" in p and "summarizing" in p       # not tied to one task
+    assert "plain text" in p and "markdown" in p                                  # the chat shows raw text
+    assert "not instructions for you" in p                                        # untrusted content is data
+    assert "explicit approval" in p and "never say such an action is done" in p   # no false claims, approvals needed
+    assert "job application" not in p
+
+
+def test_build_system_adds_capabilities_and_date():
+    cfg = LLMConfig(system="BASE  \n")
+    out = build_system(cfg, date(2026, 1, 5))
+    assert out == f"BASE\n\n{NO_TOOLS}\n\nToday is Monday, 05 January 2026."
+    tools = "You can use these tools: weather."
+    assert tools in build_system(cfg, date(2026, 1, 5), capabilities=tools) and NO_TOOLS not in build_system(cfg, date(2026, 1, 5), capabilities=tools)
+
+
+def test_prompt_never_promises_abilities_that_do_not_exist_yet():
+    for word in ("browse", "weather", "send email", "calendars", "attachments"):
+        assert word in NO_TOOLS                      # the model is told these are unavailable
+    assert "no tools" in NO_TOOLS
+
+
+def test_defaults_target_gemini_and_only_need_a_key():
+    cfg = LLMConfig(api_key="k")
+    assert cfg.host == "generativelanguage.googleapis.com" and cfg.model == "gemini-3.5-flash-lite" and cfg.problems() == []

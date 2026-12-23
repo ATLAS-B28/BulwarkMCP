@@ -1,6 +1,7 @@
-"""Job-application assistant: a small local chat app over any OpenAI-compatible model."""
+"""A general-purpose assistant: a small local chat app over any OpenAI-compatible model."""
 import logging
 import os
+from datetime import date
 from pathlib import Path
 from typing import List, Literal, Optional
 from urllib.parse import urlsplit
@@ -11,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from .llm import LLMConfig, LLMError, complete
+from .llm import LLMConfig, LLMError, build_system, complete
 
 STATIC = Path(__file__).parent / "static"
 log = logging.getLogger("assistant")
@@ -29,10 +30,10 @@ class ChatRequest(BaseModel):
     history: List[Turn] = Field(default_factory=list, max_length=30)
 
 
-def create_app(cfg: Optional[LLMConfig] = None, transport=None, allowed_hosts=None) -> FastAPI:
+def create_app(cfg: Optional[LLMConfig] = None, transport=None, allowed_hosts=None, today=date.today) -> FastAPI:
     cfg = cfg or LLMConfig.from_env()
     hosts = allowed_hosts or os.environ.get("ASSISTANT_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
-    app = FastAPI(title="Pulse")
+    app = FastAPI(title="Assistant")
     # Refuses requests whose Host is not this computer: stops DNS-rebinding pages from reaching a local app that holds a key.
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=[h.strip() for h in hosts if h.strip()])
 
@@ -67,7 +68,7 @@ def create_app(cfg: Optional[LLMConfig] = None, transport=None, allowed_hosts=No
             raise HTTPException(422, "This conversation is too long. Start a new chat.")
         messages = [{"role": t.role, "content": t.content} for t in req.history] + [{"role": "user", "content": req.message}]
         try:
-            return {"reply": await complete(cfg, messages, transport=transport)}
+            return {"reply": await complete(cfg, messages, system=build_system(cfg, today()), transport=transport)}
         except LLMError as exc:
             raise HTTPException(502, str(exc)) from None
         except Exception:                                  # never leak internals (or keys) to the page

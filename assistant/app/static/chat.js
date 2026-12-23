@@ -1,7 +1,8 @@
+// Model output is untrusted: it is rendered with textContent / createElement only, and links are limited to http(s).
 const $ = (id) => document.getElementById(id);
-const SUGGESTIONS = ["Write a short cover letter opening for a backend engineer role",
-                     "Rewrite this resume summary to be more concise",
-                     "Draft a polite follow-up email after an interview"];
+const SUGGESTIONS = ["Write a polite email asking to reschedule a meeting",
+                     "Plan a 3-day study schedule for learning Go",
+                     "Explain how OAuth works in simple terms"];
 let history = [], busy = false, enabled = false;
 
 function el(tag, text, cls) {
