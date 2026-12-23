@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job Application Assistant</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Job Application <span>assistant</span></h1>
+    <div class="controls"><span id="model"></span><button id="reset" type="button">New chat</button></div>
+  </header>
+  <main>
+    <div id="banner" class="banner" hidden></div>
+    <div id="log" class="chat-log" aria-live="polite"></div>
+    <div id="suggestions" class="suggest"></div>
+    <form id="composer" class="composer">
+      <textarea id="input" rows="2" maxlength="20000" placeholder="Paste a job description, ask for a cover letter, or ask to improve your resume..."></textarea>
+      <button id="send" type="submit">Send</button>
+    </form>
+  </main>
+  <script src="/static/chat.js"></script>
+</body>
+</html>
